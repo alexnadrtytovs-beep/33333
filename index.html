@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тестування: Інфекції (Модуль 1, Частина 3)</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #quiz-container {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 700px;
+            overflow: hidden;
+        }
+
+        #quiz-header {
+            padding: 20px 25px;
+            background-color: #007bff;
+            color: white;
+            border-bottom: 1px solid #ddd;
+        }
+
+        #question-counter {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        #question-text {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        #options-container {
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            background-color: #fdfdfd;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .option-item:hover:not(.disabled) {
+            background-color: #f9f9f9;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+        }
+        
+        /* Стан опції */
+        .option-item.correct {
+            background-color: #e9f7ef;
+            border-color: #a3d9b1;
+            color: #1a7431;
+            font-weight: 500;
+        }
+        .option-item.incorrect {
+            background-color: #fdeeee;
+            border-color: #f1b0b0;
+            color: #c92a2a;
+            font-weight: 500;
+        }
+        .option-item.disabled {
+            cursor: not-allowed;
+            opacity: 0.9;
+        }
+        .option-item.disabled:hover {
+            box-shadow: none;
+        }
+
+        .option-item input {
+            margin-right: 12px;
+            width: 1.3em;
+            height: 1.3em;
+            flex-shrink: 0;
+        }
+
+        .option-item label {
+            flex-grow: 1;
+            cursor: pointer;
+            line-height: 1.5;
+        }
+        
+        .option-item.disabled label {
+            cursor: not-allowed;
+        }
+
+        #feedback-container {
+            padding: 0 25px 15px 25px;
+        }
+
+        #feedback-text {
+            font-size: 1.1em;
+            font-weight: 600;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        
+        #feedback-text.correct {
+            background-color: #e9f7ef;
+            color: #1a7431;
+        }
+        
+        #feedback-text.incorrect {
+            background-color: #fdeeee;
+            color: #c92a2a;
+        }
+
+        #navigation {
+            display: flex;
+            justify-content: flex-end;
+            padding: 20px 25px;
+            border-top: 1px solid #eee;
+            background-color: #fdfdfd;
+        }
+
+        .nav-button {
+            background-color: #007bff;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        
+        .nav-button:hover:not(:disabled) {
+            background-color: #0056b3;
+        }
+
+        .nav-button:disabled {
+            background-color: #f0f0f0;
+            color: #999;
+            cursor: not-allowed;
+        }
+        
+        #submit-btn {
+            background-color: #28a745;
+        }
+        
+        #submit-btn:hover:not(:disabled) {
+            background-color: #218838;
+        }
+
+        /* Стилі для екрану результатів */
+        #result-container {
+            padding: 25px;
+        }
+        
+        #score {
+            font-size: 1.5em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        #result-details h3 {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+        }
+        
+        .result-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #f1b0b0;
+            border-radius: 8px;
+            background-color: #fdeeee;
+        }
+        
+        .result-item p {
+            margin: 0 0 10px 0;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .result-answer {
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        
+        .correct-answer-text {
+            color: #1a7431;
+            font-weight: 500;
+        }
+        
+        .incorrect-answer-text {
+            color: #c92a2a;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="quiz-container">
+        <div id="quiz-header">
+            <div id="question-counter"></div>
+            <div id="question-text"></div>
+        </div>
+
+        <div id="options-container">
+            </div>
+
+        <div id="feedback-container">
+            <div id="feedback-text"></div>
+   
+ 
+        </div> 
+        <div id="navigation">
+            <button class="nav-button" id="check-btn" onclick="checkAnswer()">Перевірити</button>
+            <button class="nav-button" id="next-btn" onclick="nextQuestion()" style="display: none;">Наступне</button>
+            <button class="nav-button" id="submit-btn" onclick="submitQuiz()" style="display: none;">Завершити</button>
+        </div>
+    </div>
+    
+    <div id="result-container" style="display: none;">
+        <div id="score"></div>
+ 
+     
+        <div id="result-details"></div> 
+        <button class="nav-button" onclick="location.reload()" style="width: 100%; margin-top: 20px;">Спробувати ще раз</button>
+    </div>
+
+    <script>
+        // --- 1. ДАНІ ТЕСТУ ---
+        const quizData = [
+            {
+                question: "1) Хворому, 23 років, зроблена апендектомія, після чого зберігався субфебрилітет... З 10-го дня хвороби $t^{\circ} 39,5^{\circ}C$, озноб, висип, збільшення печінки... Попередній діагноз.",
+                options: { a: "Ешерихіоз", b: "Сальмонельоз", c: "Амебіаз", d: "Ієрсиніоз", e: "Бруцельоз" },
+                correct: ["d"]
+            },
+            {
+                question: "2) Студент, 18 років, поступив на 7-й день... $t^{\circ}$ до $37,8^{\circ}C$... біль в горлі... почуття \"піску\" в очах. Об'єктивно: збільшення задньошийних... лімфовузлів... Підберіть найбільш вірогідний діагноз...",
+                options: { a: "Лептоспіроз", b: "Інфекційний мононуклеоз", c: "Грип", d: "Аденовірусна інфекція", e: "Катаральна ангіна" },
+                correct: ["d"]
+            },
+            {
+                question: "3) Дівчина 18 років, не щеплена, захворіла гостро. Незначні нежить, кашель, болі в животі... $t^{\circ} 38,5^{\circ}C$... На четвертий день... слабість в правій нозі... чутливість збережена... Попередній діагноз?",
+                options: { a: "Полінейропатія", b: "Поліомієліт", c: "Ботулізм", d: "Енцефаломієліт", e: "Кліщовий енцефаліт" },
+                correct: ["b"]
+            },
+            {
+                question: "4) Студент, 18 років, протягом 7 днів скаржиться на слабкість, $t^{\circ}$ до $37,8^{\circ}C$... почуття \"піску\" в очах... збільшення задньошийних... лімфовузлів... Найбільш вірогідний діагноз:",
+                options: { a: "Аденовірусна інфекція", b: "Грип", c: "Інфекційний мононуклеоз", d: "Риновірусна інфекція", e: "Парагрип" },
+                correct: ["a"]
+            },
+            {
+                question: "5) Дівчина 18 років захворіла гостро: нежить, кашель, болі в животі, $t^{\circ} 38,5^{\circ}C$... На четвертий день... слабість в правій нозі... активні рухи в нозі відсутні... Попередній діагноз?",
+                options: { a: "Ботулізм", b: "Поліомієліт, понтинна форма", c: "Енцефаломієліт", d: "Кліщовий енцефаліт", e: "Поліомієліт, спінальна форма" },
+                correct: ["e"]
+            },
+            {
+                question: "6) Хвора 17 років, учениця 11 класу... звернулась в поліклініку на 3-й день хвороби... нежить, набряк обличчя, сльозотечу... Кон'юнктивіт... Печінка і селезінка помірно збільшені. Який діагноз?",
+                options: { a: "Дифтерія", b: "Менінгококовий назофарингіт", c: "Грип", d: "Інфекційний мононуклеоз", e: "Аденовірусна інфекція" },
+                correct: ["e"]
+            },
+            {
+                question: "7) Студент, 18 років, протягом 7 днів скаржиться на слабкість, $t^{\circ}$ до $37,8^{\circ}C$... почуття \"піску\" в очах... збільшення задньошийних... лімфовузлів... Найбільш вірогідний діагноз:",
+                options: { a: "Грип", b: "Інфекційний мононуклеоз", c: "Аденовірусна інфекція", d: "Риновірусна інфекція", e: "Парагрип" },
+                correct: ["c"]
+            },
+            {
+                question: "8) У селищі К. у липні... групове захворювання... у деяких короподібний висип, в інших явища гастроентериту, герпетичної ангіни, сірчаного менінгіту. Який попередній діагноз?",
+                options: { a: "Псевдотуберкульоз", b: "Краснуха", c: "Аденовірусне захворювання", d: "Kip", e: "Пікорнавірус. Ентеровірусне захворювання" },
+                correct: ["e"]
+            },
+            {
+                question: "9) Хворий 16 років госпіталізований на 5-й день хвороби... закладеність носа, болю в горлі... $t^{\circ}$ до $38-38,5^{\circ}C$... плівчастий кон'юнктивіт ліворуч. Який попередній діагноз?",
+                options: { a: "Інфекційний мононуклеоз", b: "Ентеровірусна інфекція", c: "Грип", d: "Гайморит", e: "Аденовірусна інфекція" },
+                correct: ["e"]
+            },
+            {
+                question: "10) Дитина 8-ми років скаржиться на головний біль, блювання. Хворіє 1 день... $t^{\circ} 39,3^{\circ}C$... Ліквор: цитоз 340, лімф. 87%... Який найбільш вірогідний діагноз?",
+                options: { a: "арахноїдит", b: "нейротоксикоз", c: "пухлина мозку", d: "серозний менінгіт", e: "гнійний менінгіт" },
+                correct: ["d"]
+            },
+            {
+                question: "11) Госпіталізовано дитину 8-ми років... $t^{\circ} 39,8^{\circ}C$... менінгеальні симптоми... цитоз 450 клітин... (переважно лімфоцити 90%)... Яким збудником може бути викликано захворювання?",
+                options: { a: "менінгокок", b: "туберкульозна паличка", c: "стафілокок", d: "пневмокок", e: "ентеровірус" },
+                correct: ["e"]
+            },
+            {
+                question: "12) Дитина 1,5 років захворіла гостро... $t^{\circ} 38,5^{\circ}C$... На п'ятий день... у правій нозі виникли біль у м'язах, відсутність рухів... чутливість збережена. Який найбільш вірогідний діагноз?",
+                options: { a: "вірусний енцефаліт", b: "поліатропатія", c: "остеомієліт", d: "артрит кульшового суглоба", e: "поліомієліт" },
+                correct: ["e"]
+            },
+            {
+                question: "13) На прийом до педіатра привели дитину 3-х років... Проти якого захворювання необхідно імунізувати цю дитину у плановому порядку?",
+                options: { a: "дифтерія і правець", b: "кір, краснуха, паротит", c: "кашлюк", d: "поліомієліт", e: "гепатит В" },
+                correct: ["d"]
+            },
+            {
+                question: "14) У дитини 2,5 років... помірні катаральні прояви... На 2-у добу... зниження апетиту, млявість... м'язи потилиці ригідні... Який період розвитку паралітичної форми поліомієліту?",
+                options: { a: "паралітичний", b: "відновний", c: "резидуальний", d: "інкубаційний", e: "препаралітичний" },
+                correct: ["e"]
+            },
+            {
+                question: "15) Дівчинка 3-х років, не щеплена... $t^{\circ} 38^{\circ}C$... Через 3 дні... перестала ставати на ногу... обмеження рухів, зниження тонусу м'язів... на правій нозі... Який найбільш імовірний діагноз?",
+                options: { a: "поліомієліт", b: "енцефаліт", c: "ентеровірусна інфекція", d: "полінейропатія при дифтерії", e: "гострий інфекційний мієліт" },
+                correct: ["a"]
+            },
+            {
+                question: "16) Хворий 32 років, скаржиться на... двоїння предметів, \"сітку\" перед очима, порушення ковтання... За 2 доби... вживав... консервовані гриби. Має місце птоз повік, мідріаз... Ваш діагноз?",
+                options: { a: "Стовбурний енцефаліт", b: "Ешерихіоз", c: "Отруєння неїстівними грибами", d: "Отруєння метиловим спиртом", e: "Ботулізм" },
+                correct: ["e"]
+            },
+            {
+                question: "17) Жінка Л., 65 років... через 12 годин після вживання... консервованих грибів... «туман» перед очима, розлади ковтання... Птоз. Мідріаз. Анізокорія. Яке захворювання у жінки?",
+                options: { a: "Сальмонельоз", b: "Отруєння грибами", c: "Загострення хронічного холециститу", d: "Харчова токсикоінфекція", e: "Ботулізм" },
+                correct: ["e"]
+            },
+            {
+                question: "18) Хвора Н., 37 років... порушення зору, сухість у роті... $T-36,8^{\circ}C$. Блефароптоз. Мідріаз... М'яке піднебіння непорушне... Що є джерелом інфекції при цьому захворюванні?",
+                options: { a: "Свійські тварини", b: "Хвора людина", c: "Людина-бактеріоносій", d: "Комарі", e: "Кліщі" },
+                correct: ["a"]
+            },
+            {
+                question: "19) Хворий М., 32 років... \"туман\" перед очима, двоїння предметів... вживав в'ялену рибу... мідріаз, вертикальний ністагм, блефароптоз... Які методи... використовуються з метою підтвердження діагнозу?",
+                options: { a: "Імунофлюоресценція", b: "Реакція непрямої гемаглютинації", c: "Реакція нейтралізації (біологічна проба)", d: "Вірусологічні", e: "Реакція коаглютинації" },
+                correct: ["c"]
+            },
+            {
+                question: "20) Хворий А., 32 років... порушення зору, утрудненням читання... вживав у їжу тушковане м'ясо домашнього приготування... Які заходи треба провести, щоб попередити захворювання?",
+                options: { a: "Проводити профілактичні щеплення", b: "Кип'ятити продукти протягом 2 годин", c: "Стерилізування продуктів в автоклаві при 120°С", d: "Рання госпіталізація хвороби", e: "Проводити поточну дезінфекцію у відділенні" },
+                correct: ["c"]
+            },
+            {
+                question: "21) Хворий 25 років... двоїння в очах, зниження зору, утруднене дихання... вживав у їжу гриби домашнього консервування... широкі зіниці... брадикардія... Діагноз?",
+                options: { a: "Сальмонельоз, гастроінтестинальна форма", b: "Лямбліоз", c: "Ботулізм", d: "Лептоспіроз", e: "Ієрсиніоз" },
+                correct: ["c"]
+            },
+            {
+                question: "22) Хворий 25 років... двоїння в очах, зниження зору, утруднене дихання... вживав у їжу гриби домашнього консервування... широкі зіниці... Попередній діагноз?",
+                options: { a: "Лямбліоз", b: "Сальмонельоз, гастроінтестинальна форма", c: "Лептоспіроз", d: "Ієрсиніоз", e: "Ботулізм" },
+                correct: ["e"]
+            },
+            {
+                question: "23) Хворий 24 років... через 16 годин після вживання в'яленої риби. Була нудота, блювота... подвоєння в очах... анізокорія... Який найбільш імовірний діагноз?",
+                options: { a: "Харчова токсикоінфекція", b: "Гострий гастрит", c: "Гострий енцефаліт", d: "Сальмонельоз", e: "Ботулізм" },
+                correct: ["e"]
+            },
+            {
+                question: "24) Геолог 36 років... двоїння предметів і сітку перед очима. Напередодні вживав консервоване м'ясо домашнього виготовлення... двобічний птоз... Які причини запору?",
+                options: { a: "Гіперергічне запалення кишечнику по типу Артюса", b: "Гостра недостатність нирок", c: "Гостре порушення мозкового кровообігу", d: "Паралітична дія екзотоксину на парасимпатичну іннервацію", e: "Дегенеративні зміни мієлінових оболонок нервових волокон" },
+                correct: ["d"]
+            },
+            {
+                question: "25) Хвора 45 років... $t^{\circ} 37,2^{\circ}C$... двоїння в очах, сухість в роті, закрепи. За 3 дні... їла копчену свинину домашнього приготування... Зіниці розширені... Найефективнішим лікуванням хворій буде:",
+                options: { a: "Сольові розчини + сорбенти", b: "Протиботуліністична антитоксична сироватка", c: "Противірусні + антигістамінні", d: "Антибіотики + преднізолон", e: "Сульфаніламіди + ферменти" },
+                correct: ["b"]
+            },
+            {
+                question: "26) У хворої 27 років через 10 годин після вживання консервованих грибів з'явилась м'язова слабкість... порушення ковтання і дихання... Який медичний захід необхідно провести найпершим?",
+                options: { a: "Промивання шлунка та кишок", b: "Введення протиботулінічної сироватки", c: "Інтубація трахеї для проведення штучного дихання", d: "Введення глюкокортикостероїдів", e: "Внутрішньовенна дезинтоксикаційна терапія" },
+                correct: ["c"]
+            },
+            {
+                question: "27) Хворий 30 років за 3 доби перед госпіталізацією їв м'ясо домашнього копчення... сухість в роті, зміни голосу, погіршення зору... Який першочерговий метод лікування?",
+                options: { a: "Регідратаційна терапія", b: "Антибіотикотерапія", c: "Серотерапія", d: "Глюкокортикостероїди", e: "Імунокорегуюча терапія" },
+                correct: ["c"]
+            },
+            {
+                question: "28) Хвора К., 35 років... $T 36,7^{\circ}C$... подвоєння у очах... порушення ковтання... Напередодні їла консервовані гриби... В патогенезі даного захворювання ведуче значення має:",
+                options: { a: "Проникнення збудника в ентероцити", b: "Проникнення збудника в лімфоїдні утворення тонкого кишечнику", c: "Стимуляція екзотоксином аденілатциклази", d: "Проникнення та фіксування збудника у нейронах...", e: "Порушення передачі нервового імпульсу" },
+                correct: ["e"]
+            },
+            {
+                question: "29) Хвора К., 35 років... $T 36,7^{\circ}C$... подвоєння у очах... порушення ковтання... Напередодні їла консервовані гриби... В патогенезі даного захворювання ведуче значення має:",
+                options: { a: "Порушення передачі нервового імпульсу", b: "Проникнення збудника в ентероцити", c: "Проникнення збудника в лімфоїдні утворення тонкого кишечнику", d: "Стимуляція екзотоксином аденілатциклази", e: "Проникнення та фіксування збудника у нейронах..." },
+                correct: ["a"]
+            },
+            {
+                question: "30) Геолог 36 років госпіталізований... загальну слабість, сухість у роті, двоїння предметів... Напередодні вживав консервоване м'ясо... Які причини запору та затримки?",
+                options: { a: "Гіперергічне запалення кишечнику...", b: "Гостра недостатність надниркових залоз", c: "Гостре порушення мозкового кровообігу", d: "Дегенеративні зміни мієлінових оболонок...", e: "Паралітична дія екзотоксину на парасимпатичну інервацію" },
+                correct: ["e"]
+            },
+            {
+                question: "31) Після дня народження у 3 із 6 гостей... порушення ковтання і зору. Який із продуктів... міг бути фактором передачі інфекції?",
+                options: { a: "Відбивні котлети", b: "Ковбаса варена", c: "Фаршировані яйця", d: "Салат зі свіжих овочів", e: "Мариновані гриби" },
+                correct: ["e"]
+            },
+            {
+                question: "32) Жінка 65 років... через 12 годин після вживання... консервованих грибів... «туман» перед очима, розлади ковтання... Яке захворювання у жінки?",
+                options: { a: "Ботулізм", b: "Сальмонельоз", c: "Отруєння грибами", d: "Загострення хронічного холециститу", e: "Харчова токсикоінфекція" },
+                correct: ["a"]
+            },
+            {
+                question: "33) 5 відпочиваючих... їли консервовані гриби, в'ялену рибу. Двоє госпіталізовані з порушенням зору, ковтання, дихання... Який найбільш імовірний діагноз?",
+                options: { a: "Кліщовий енцефаліт", b: "Отруєння алкоголем", c: "Отруєння грибами", d: "Лайм-бореліоз", e: "Ботулізм" },
+                correct: ["e"]
+            },
+            {
+                question: "34) У чоловіка через 16 годин після вживання... в'яленої риби й грибів... поганий зір і двоїння в очах. Який найбільш імовірний діагноз?",
+                options: { a: "Харчова токсикоінфекція", b: "Стафілококовий токсикоз", c: "Ботулізм", d: "Опісторхоз", e: "Отруєння грибами" },
+                correct: ["c"]
+            },
+            {
+                question: "35) У хворої ранком... нудота... Увечері... двоїння предметів... утруднення при ковтанні... птоз, мідріаз... Передбачуваний діагноз?",
+                options: { a: "Харчова токсикоінфекція", b: "Отруєння невідомою отрутою", c: "Гостре порушення мозкового кровообігу", d: "Поліомієліт", e: "Ботулізм" },
+                correct: ["e"]
+            },
+            {
+                question: "36) Хвора 65 років... після травми... утруднення при відкриванні рота... Наступного дня... напруга м'язів потилиці, спини, живота... генералізовані судороги... Який найбільш імовірний діагноз?",
+                options: { a: "Тетанія", b: "Менінгоенцефаліт", c: "Геморагічний інсульт", d: "Епілепсія", e: "Правець" },
+                correct: ["e"]
+            },
+            {
+                question: "37) Випадок сімейного харчового отруєння... ботулізму... вживали... консервовану кабачкову ікру... Який продукт найбільш імовірно викликав отруєння?",
+                options: { a: "котлети", b: "морозиво", c: "варена ковбаса", d: "варення", e: "консервована кабачкова ікра" },
+                correct: ["e"]
+            },
+            {
+                question: "38) У чоловіка через 16 годин після вживання... в'яленої риби і грибів... поганий зір і двоїння в очах. Який найбільш ймовірний діагноз?",
+                options: { a: "ботулізм", b: "харчова токсикоінфекція", c: "стафілококовий токсикоз", d: "опісторхоз", e: "отруєння грибами" },
+                correct: ["a"]
+            },
+            {
+                question: "39) У хворої вранці з'явилися нудота... Ввечері... двоїння предметів... поперхування під час ковтання... птоз, мідріаз... Яке захворювання найбільш ймовірне?",
+                options: { a: "гостре порушення мозкового кровообігу", b: "вірусний менінгоенцефаліт", c: "туберкульозний менінгоенцефаліт", d: "ботулізм", e: "стовбуровий енцефаліт" },
+                correct: ["d"]
+            },
+            {
+                question: "40) У хворого, який вживав три доби тому консервовані гриби опеньки відмічається розлад зору (диплопія, мідріаз), розлад мовлення... Яке харчове отруєння має місце?",
+                options: { a: "харчова токсикоінфекція", b: "фузаріотоксикоз", c: "отруєння опеньками", d: "отруєння солями свинцю", e: "ботулізм" },
+                correct: ["e"]
+            },
+            {
+                question: "41) Хвора, 37 років, фермер... $t^{\circ}$... $39,5^{\circ}C$, набряк повік та обличчя, болі в м'язах... За 2 тижні... вживала сире свине сало... В аналізі крові: ... е. 22%... Який найбільш імовірний діагноз?",
+                options: { a: "Трихінельоз", b: "Гострий нефрит", c: "Лептоспіроз", d: "Набряк Квінке", e: "Дерматоміозит" },
+                correct: ["a"]
+            },
+            {
+                question: "42) Хвора, 37 років, фермер... $t^{\circ}$... $39,5^{\circ}C$, набряк повік та обличчя, болі в м'язах... За 2 тижні... вживала сире м'ясо. В загальному аналізі крові еозинофілія. Який найбільш імовірний діагноз?",
+                options: { a: "Лептоспіроз", b: "Трихінельоз", c: "Бруцельоз", d: "Набряк Квінке", e: "Дерматоміозит" },
+                correct: ["b"]
+            },
+            {
+                question: "43) У хворого 40 років через 2 тижні після вживання... мало просмаженої свинини... $t^{\circ}$... $40^{\circ}C$... болі у м'язах набряки обличчя... В аналізі крові: ... еозинофілів 40%. Про яке захворювання слід думати?",
+                options: { a: "Аскаридоз, фаза міграції", b: "Лептоспіроз", c: "Теніоз", d: "Медикаментозна хвороба", e: "Трихінельоз" },
+                correct: ["e"]
+            },
+            {
+                question: "44) Хвора 40 років... $t^{\circ}$... $39,2^{\circ}C$... біль в м'язах... За 2 тижні вживала свіже сало з прожилками м'яса... Аналіз крові: ... е 19%... Який попередній діагноз?",
+                options: { a: "Грип", b: "Лептоспіроз", c: "Черевний тиф", d: "Висипний тиф", e: "Трихінельоз" },
+                correct: ["e"]
+            },
+            {
+                question: "45) В інфекційне відділення поступило 8 осіб... болючість у литкових м'язах, набряк обличчя і повік... $t^{\circ}$... $40^{\circ}C$. Всі хворі 10 днів тому... їли м'ясо дикого кабана. Ваш попередній діагноз?",
+                options: { a: "Бруцельоз", b: "Черевний тиф", c: "Трихінельоз", d: "Лептоспіроз", e: "Псевдотуберкульоз" },
+                correct: ["c"]
+            },
+            {
+                question: "46) Хворий 16 років... Захворювання пов'язує з вживанням недостатньо прожареної свинини... $T-38,5^{\circ}C$... Обличчя одутловате... Пальпація м'язів... викликає різку болючість. ...еозинофіли 40%. Вкажіть етіологію:",
+                options: { a: "Сальмонели", b: "Аскариди", c: "Ехінококи", d: "Трихінели", e: "Опісторхіси" },
+                correct: ["d"]
+            },
+            {
+                question: "47) У хворого 40 років, через 2 тижні після вживання... малопрожареної свинини... $t^{\circ}$... $40^{\circ}C$... інтенсивні болі в м'язах, набряклість обличчя... еозинофілів 40%. Про яке захворювання варто думати?",
+                options: { a: "Трихінельоз", b: "Аскаридоз, фаза міграції", c: "Лептоспіроз", d: "Теніоз", e: "Лікарська хвороба" },
+                correct: ["a"]
+            },
+            {
+                question: "48) Хворий А., 17 років... у калі помітив круглого черв'яка довжиною до 15 см. Що доцільно використовувати для лікування цієї хвороби?",
+                options: { a: "Метронідазол", b: "Фенасал", c: "Більтрицид", d: "Альбенаазол", e: "Декарис" },
+                correct: ["e"]
+            },
+            {
+                question: "49) Хворого 30-ти років госпіталізовано з діагнозом кишкової непрохідності. Під час операції з'ясувалося, що непрохідність тонкої кишки викликана клубком глистів. Які це глисти?",
+                options: { a: "рішта", b: "філярії", c: "цистицерки", d: "гострики", e: "аскариди" },
+                correct: ["e"]
+            },
+            {
+                question: "50) Хворий 22-х років... зниження апетиту... біль у животі... наявність в калі 2 черв'яків довжиною 20 см з загостреними кінцями. В якому захворюванні можна думати?",
+                options: { a: "ентеробіоз", b: "трихоцефальоз", c: "аскаридоз", d: "опісторхоз", e: "дифілоботріоз" },
+                correct: ["c"]
+            },
+            {
+                question: "51) Хворий 32-х років проживає в районі ендемічному по ехінококозу... Запідозрено ехінококової ураження печінки. Який вид дослідження Найбільш інформативний в даному випадку?",
+                options: { a: "ангіографія", b: "біохімічної лабораторне дослідження", c: "сканування печінки", d: "оглядова рентгенографія черевної порожнини", e: "ультразвукове дослідження" },
+                correct: ["e"]
+            },
+            {
+                question: "52) Хворий 41-го року, мисливець, скаржиться на тяжкість в області правого підребер'я... При рентгенологічному дослідженні визначається випинання в області правого купола діафрагми... В якому захворюванні можна думати?",
+                options: { a: "абсцес печінки", b: "гепатоцелюлярний рак", c: "метастатична пухлина", d: "ехінококоз печінки", e: "поддіафрагмальние абсцес" },
+                correct: ["d"]
+            },
+            {
+                question: "53) У хворої 35 років протягом 2-х тижнів... $t^{\circ}$ (до $39,5^{\circ}C$)... уртикарна висипка... еозинофілів 20%. Приблизно місяць тому вживала малосольну рибу... Яке лабораторне дослідження слід провести?",
+                options: { a: "Бактеріологічне дослідження калу", b: "Посів крові", c: "Посів жовчі", d: "Мікроскопія дуоденального вмісту та калу", e: "Біопсія м'язів" },
+                correct: ["d"]
+            }
+        ];
+
+        // --- 2. ЛОГІКА ТЕСТУ ---
+        let currentQuestionIndex = 0;
+        let selectedOptions = [];
+        let score = 0;
+        let incorrectAnswers = [];
+        let questionAnswered = false;
+
+        const quizContainer = document.getElementById('quiz-container');
+        const resultContainer = document.getElementById('result-container');
+        const questionCounter = document.getElementById('question-counter');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackText = document.getElementById('feedback-text');
+        const checkBtn = document.getElementById('check-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const submitBtn = document.getElementById('submit-btn');
+
+        function loadQuestion() {
+            questionAnswered = false;
+            selectedOptions = [];
+            feedbackText.textContent = '';
+            feedbackText.className = '';
+            feedbackContainer.style.display = 'none';
+            optionsContainer.innerHTML = '';
+
+            const questionData = quizData[currentQuestionIndex];
+            const isMultipleChoice = questionData.correct.length > 1;
+
+            questionCounter.textContent = `Питання ${currentQuestionIndex + 1} з ${quizData.length}`;
+            questionText.textContent = questionData.question;
+
+            // Створюємо опції
+            for (const key in questionData.options) {
+                const optionId = `q${currentQuestionIndex}_${key}`;
+                const optionItem = document.createElement('div');
+                optionItem.className = 'option-item';
+                
+                const input = document.createElement('input');
+                input.type = isMultipleChoice ? 'checkbox' : 'radio';
+                input.name = `question${currentQuestionIndex}`;
+                input.id = optionId;
+                input.value = key;
+                
+                const label = document.createElement('label');
+                label.htmlFor = optionId;
+                label.textContent = `${key}) ${questionData.options[key]}`;
+                
+                optionItem.appendChild(input);
+                optionItem.appendChild(label);
+                
+                // Додаємо обробник кліку на весь .option-item
+                optionItem.addEventListener('click', (e) => {
+                    if (!questionAnswered && e.target.tagName !== 'INPUT') {
+                        input.checked = !input.checked;
+                    }
+ 
+                    if (!questionAnswered) {
+                        updateSelectedOptions();
+                    }
+                });
+
+                // Обробник для самих input, щоб оновити selectedOptions
+                 input.addEventListener('change', () => {
+                    if (!questionAnswered) {
+                        updateSelectedOptions();
+                    }
+       
+                 });
+
+                optionsContainer.appendChild(optionItem);
+            }
+
+            checkBtn.style.display = 'inline-block';
+            nextBtn.style.display = 'none';
+            submitBtn.style.display = 'none';
+            checkBtn.disabled = true; // Вимкнено, поки не обрано варіант
+        }
+        
+        function updateSelectedOptions() {
+            selectedOptions = [];
+            const inputs = optionsContainer.querySelectorAll('input:checked');
+            inputs.forEach(input => {
+                selectedOptions.push(input.value);
+            });
+            // Активуємо кнопку "Перевірити", якщо є хоча б один обраний варіант
+            checkBtn.disabled = selectedOptions.length === 0;
+        }
+
+        function checkAnswer() {
+            questionAnswered = true;
+            checkBtn.disabled = true; 
+            
+            const questionData = quizData[currentQuestionIndex];
+            const correctAnswers = questionData.correct;
+            
+            // Перевірка, чи всі обрані варіанти є правильними І чи кількість обраних = кількості правильних
+            let isCorrect = selectedOptions.length === correctAnswers.length &&
+                            selectedOptions.every(option => correctAnswers.includes(option));
+
+            const optionItems = optionsContainer.querySelectorAll('.option-item');
+            
+            optionItems.forEach(item => {
+                const input = item.querySelector('input');
+                const inputValue = input.value;
+                item.classList.add('disabled'); // Блокуємо всі варіанти
+
+                if (correctAnswers.includes(inputValue)) {
+                    // Це правильний варіант
+                    item.classList.add('correct');
+                } else if (selectedOptions.includes(inputValue)) {
+                    // Це обраний, але неправильний варіант
+                    item.classList.add('incorrect');
+                }
+            });
+
+            feedbackContainer.style.display = 'block';
+            if (isCorrect) {
+                feedbackText.textContent = 'Правильно!';
+                feedbackText.className = 'correct';
+                score++;
+            } else {
+                feedbackText.textContent = 'Неправильно.';
+                feedbackText.className = 'incorrect';
+                
+                // Зберігаємо дані для сторінки результатів
+                incorrectAnswers.push({
+                    question: questionData.question,
+                    selected: selectedOptions.map(key => `${key}) ${questionData.options[key]}`),
+                    correct: correctAnswers.map(key => `${key}) ${questionData.options[key]}`)
+                });
+            }
+
+            // Показуємо правильну кнопку "Наступне" або "Завершити"
+            checkBtn.style.display = 'none';
+            if (currentQuestionIndex < quizData.length - 1) {
+                nextBtn.style.display = 'inline-block';
+            } else {
+                submitBtn.style.display = 'inline-block';
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        function submitQuiz() {
+            quizContainer.style.display = 'none';
+            resultContainer.style.display = 'block';
+
+            const scorePercent = ((score / quizData.length) * 100).toFixed(1);
+            document.getElementById('score').textContent = `Ваш результат: ${score} з ${quizData.length} (${scorePercent}%)`;
+
+            const detailsContainer = document.getElementById('result-details');
+            if (incorrectAnswers.length > 0) {
+                detailsContainer.innerHTML = '<h3>Огляд неправильних відповідей:</h3>';
+                incorrectAnswers.forEach(item => {
+                    const resultItem = document.createElement('div');
+                    resultItem.className = 'result-item';
+                    
+                    const qText = document.createElement('p');
+                    qText.textContent = item.question;
+                    resultItem.appendChild(qText);
+
+                    const incorrectText = document.createElement('div');
+                    incorrectText.className = 'result-answer incorrect-answer-text';
+                    incorrectText.innerHTML = 
+                        `<strong>Ваша відповідь:</strong> ${item.selected.join(', ') || 'Не надано'}`;
+                    resultItem.appendChild(incorrectText);
+                    
+                    const correctText = document.createElement('div');
+                    correctText.className = 'result-answer correct-answer-text';
+                    correctText.innerHTML = `<strong>Правильна відповідь:</strong> ${item.correct.join(', ')}`;
+                    resultItem.appendChild(correctText);
+
+                    detailsContainer.appendChild(resultItem);
+                });
+            } else {
+                detailsContainer.innerHTML = '<h3>Чудово! Всі відповіді правильні!</h3>';
+            }
+        }
+
+        // --- 3. ЗАПУСК ТЕСТУ ---
+        document.addEventListener('DOMContentLoaded', loadQuestion);
+    </script>
+</body>
+</html>
